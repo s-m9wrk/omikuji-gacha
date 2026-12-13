@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年末年始おみくじ／抽選ガチャ</title>
+<meta name="description" content="無料で使える年末年始おみくじ／抽選ガチャ。景品・確率の編集、履歴保存、配信向け表示に対応した単一HTMLツールです。">
+<style>
+*{box-sizing:border-box}
+:root{
+--bg:#fdf6ec; --panel:#fffdf8; --ink:#33241a; --sub:#7a6655;
+--accent:#b91c1c; --accent2:#d4a017; --line:#e7d9c4; --err:#b91c1c; --ok:#15803d;
+}
+body[data-theme="yozora"]{
+--bg:#0b1026; --panel:#171d3d; --ink:#f3f0ff; --sub:#aab3d6;
+--accent:#f5c542; --accent2:#7c6cf0; --line:#2c3560; --err:#ff8a8a; --ok:#7ee2a8;
+}
+body[data-theme="simple"]{
+--bg:#f4f6f8; --panel:#ffffff; --ink:#1c2733; --sub:#5b6b7a;
+--accent:#0f766e; --accent2:#94a3b8; --line:#dde4ea; --err:#b91c1c; --ok:#15803d;
+}
+body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+background:var(--bg);color:var(--ink);min-height:100vh;transition:background.3s,color.3s}
+body.transparent{background:transparent}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:6px 0 4px;text-align:center;letter-spacing:.04em}
+.sub{text-align:center;color:var(--sub);font-size:14px;margin:0 0 16px}
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:10px 20px;border:2px solid var(--line);border-radius:999px;background:var(--panel);
+color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+body[data-theme="yozora"].tab[aria-selected="true"]{color:#1a1400}
+.stage{background:var(--panel);border:2px solid var(--line);border-radius:18px;
+padding:28px 18px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+body.transparent.stage{box-shadow:none}
+.result-label{font-size:13px;color:var(--sub);letter-spacing:.2em;margin:0}
+.result{font-size:56px;font-weight:800;margin:10px 0 6px;min-height:72px;line-height:1.25;
+color:var(--accent);word-break:break-word}
+.result.pop{animation:pop.45s ease}
+.result.rolling{color:var(--sub)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.message{font-size:16px;color:var(--ink);min-height:24px;margin:0 0 6px;line-height:1.6}
+.draw-btn{margin-top:14px;padding:16px 44px;font-size:19px;font-weight:800;border:0;border-radius:999px;
+background:var(--accent);color:#fff;cursor:pointer;min-height:56px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+body[data-theme="yozora"].draw-btn{color:#1a1400}
+.draw-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.draw-btn:not(:disabled):active{transform:translateY(2px)}
+.error{display:none;margin-top:14px;padding:12px;border:2px solid var(--err);border-radius:12px;
+color:var(--err);font-weight:700;font-size:14px;line-height:1.6}
+.error.show{display:block}
+.toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.tool{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
+.tool[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:#fff}
+body[data-theme="yozora"].tool[aria-pressed="true"]{color:#1a1400}
+select.tool{appearance:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+.panel h2{font-size:16px;margin:0 0 10px}
+.panel.note{font-size:12.5px;color:var(--sub);line-height:1.7;margin:8px 0}
+.legal{border:1px dashed var(--accent2);border-radius:12px;padding:12px;font-size:13px;line-height:1.7;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--sub);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+input[type="text"],input[type="number"]{width:100%;font-size:15px;padding:9px;border:1px solid var(--line);
+border-radius:8px;background:var(--bg);color:var(--ink);min-height:42px}
+input[type="number"]{text-align:right}
+.col-name{width:26%}.col-rate{width:20%}.col-msg{width:44%}.col-del{width:10%;text-align:center}
+.del-btn{border:1px solid var(--line);background:var(--panel);color:var(--err);border-radius:8px;
+padding:8px 10px;cursor:pointer;font-weight:700;min-height:40px}
+.total-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;
+font-size:15px;font-weight:800;flex-wrap:wrap;gap:8px}
+.total-ok{color:var(--ok)}.total-ng{color:var(--err)}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.admin-actions.tool{flex:1}
+.history-list{list-style:none;margin:0;padding:0;font-size:14px}
+.history-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;
+border-bottom:1px solid var(--line);line-height:1.5}
+.history-list.when{color:var(--sub);font-size:12.5px;white-space:nowrap}
+.empty{color:var(--sub);font-size:14px}
+.counts{font-size:13px;color:var(--sub);line-height:1.8;margin-top:8px}
+footer{margin-top:22px;font-size:12px;color:var(--sub);line-height:1.7;text-align:center}
+.promo{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.9}
+.promo a{color:var(--accent);font-weight:700;text-decoration:none}
+.promo a:hover,.promo a:focus{text-decoration:underline}
+.promo .brand{display:block;margin-top:6px;color:var(--sub);font-size:12px}
+.hidden{display:none!important}
+/* OBSモード：結果と抽選ボタンだけ表示 */
+body.obs.tabs,body.obs.toolbar,body.obs #adminPanel,body.obs #historyPanel,
+body.obs footer,body.obs.sub{display:none!important}
+body.obs.wrap{max-width:900px}
+@media (max-width:520px){.result{font-size:42px;min-height:56px}h1{font-size:21px}
+.col-name{width:24%}.col-msg{width:38%}}
+</style>
+</head>
+<body data-theme="kohaku">
+<div class="wrap">
+<h1 id="title">🎍 年末年始おみくじ 🎍</h1>
+<p class="sub">配信・イベント用の単一HTMLツール。設定と履歴はこの端末のブラウザ内に保存されます。</p>
+
+<div class="tabs" role="tablist" aria-label="モード切替">
+<button class="tab" id="tabOmikuji" role="tab" aria-selected="true" type="button">おみくじモード</button>
+<button class="tab" id="tabLottery" role="tab" aria-selected="false" type="button">抽選／ガチャモード</button>
+</div>
+
+<section class="stage" aria-live="polite">
+<p class="result-label" id="resultLabel">結果</p>
+<div class="result" id="result">？</div>
+<p class="message" id="message">ボタンを押して引いてみましょう。</p>
+<button class="draw-btn" id="drawBtn" type="button">おみくじを引く</button>
+<div class="error" id="errorBox" role="alert"></div>
+</section>
+
+<div class="toolbar">
+<label class="tool" style="display:inline-flex;align-items:center;gap:6px">デザイン
+<select id="themeSelect" aria-label="デザイン切替" style="font-size:13px;border:0;background:transparent;color:inherit;font-weight:700">
+<option value="kohaku">和風・紅白</option>
+<option value="yozora">夜空</option>
+<option value="simple">シンプル</option>
+</select>
+</label>
+<button class="tool" id="transparentBtn" type="button" aria-pressed="false">背景透過（OBS用）</button>
+<button class="tool" id="obsBtn" type="button" aria-pressed="false">OBS表示（結果のみ）</button>
+<button class="tool" id="soundBtn" type="button" aria-pressed="true">効果音：ON</button>
+<button class="tool" id="adminToggle" type="button" aria-expanded="false">管理パネル</button>
+<button class="tool" id="historyToggle" type="button" aria-expanded="true">履歴</button>
+</div>
+
+<section class="panel hidden" id="adminPanel" aria-label="管理パネル">
+<h2>管理パネル（<span id="adminModeName">おみくじ</span>の景品・確率編集）</h2>
+<p class="note">名前・確率（%）・メッセージ／景品説明を編集できます。行の追加・削除も可能です。
+<strong>確率の合計が100%でない場合、エラーが表示され抽選できません。</strong>
+設定は自動でこのブラウザに保存されます（localStorage）。</p>
+<table>
+<thead><tr>
+<th class="col-name">名前</th><th class="col-rate">確率 %</th>
+<th class="col-msg">メッセージ／景品説明</th><th class="col-del">削除</th>
+</tr></thead>
+<tbody id="adminBody"></tbody>
+</table>
+<div class="total-row">
+<span>確率合計：<span id="totalRate">100</span>%</span>
+<span id="totalStatus" class="total-ok">OK（抽選できます）</span>
+</div>
+<div class="admin-actions">
+<button class="tool" id="addRowBtn" type="button">＋ 行を追加</button>
+<button class="tool" id="equalizeBtn" type="button">合計を100%に自動調整</button>
+<button class="tool" id="resetBtn" type="button">このモードを初期値に戻す</button>
+</div>
+<div class="legal">
+⚠ ご注意：本ツールは配信・イベント等での演出・抽選表示用です。
+<strong>課金ガチャや確率誤認につながる運用は対象外です。法的適否は利用者が確認すること。</strong>
+景品・確率の表示内容や、景品表示法等の法令への適合は、利用者ご自身でご確認ください。
+</div>
+</section>
+
+<section class="panel" id="historyPanel" aria-label="履歴">
+<h2>履歴（最新50件を表示・最大500件保存）</h2>
+<ul class="history-list" id="historyList"></ul>
+<p class="empty" id="historyEmpty">まだ履歴はありません。</p>
+<div class="counts" id="historyCounts"></div>
+<div class="admin-actions">
+<button class="tool" id="clearHistoryBtn" type="button">履歴をクリア</button>
+</div>
+</section>
+
+<footer>
+課金ガチャや確率誤認につながる運用は対象外です。法的適否は利用者が確認すること。<br>
+入力データは端末の外に送信されません。ブラウザのデータを削除すると設定・履歴は消えます。
+<nav class="promo" aria-label="制作・販売のご案内">
+<a href="https://coconala.com/services/4569736" target="_blank" rel="noopener noreferrer">このような小さなWebツールの制作はこちら（初回モニター1,000円）</a><br>
+<a href="https://s-m9wrk.booth.pm/" target="_blank" rel="noopener noreferrer">テンプレート販売 BOOTH</a>
+<span class="brand">s_m9WrK</span>
+</nav>
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+年末年始おみくじ／抽選ガチャ（単一HTML・外部依存なし）
+- おみくじ／抽選の2モード、景品・確率編集、合計100%チェック
+- 履歴・設定は localStorage 保存
+- デザイン切替3種＋背景透過／OBS表示
+============================================================ */
+
+/*PURE-BEGIN*/
+/* ---- 確率まわり（純粋関数・検証対象） ---- */
+function sanitizeRate(v){
+var n = Number(v);
+if(!Number.isFinite(n) || n < 0) return 0;
+return Math.min(n, 100);
+}
+function sumRates(items){
+var s = 0;
+for(var i = 0; i < items.length; i++) s += sanitizeRate(items[i] && items[i].rate);
+return s;
+}
+/* 合計が100%（誤差0.001以内）で、名前が空でなく、確率>0の項目が1つ以上あるときだけ valid */
+function validateItems(items){
+if(!Array.isArray(items) || items.length === 0)
+return { valid:false, total:0, reason:"項目がありません。管理パネルで1件以上追加してください。"};
+for(var i = 0; i < items.length; i++){
+if(!items[i] || typeof items[i].name!== "string" || items[i].name.trim() === "")
+return { valid:false, total:sumRates(items), reason:"名前が空の項目があります。名前を入力してください。"};
+var r = Number(items[i].rate);
+if(!Number.isFinite(r) || r < 0 || r > 100)
+return { valid:false, total:sumRates(items), reason:"確率は0〜100の数値で入力してください。"};
+}
+var total = sumRates(items);
+if(Math.abs(total - 100) > 0.001)
+return { valid:false, total:total,
+reason:"確率の合計が100%ではありません（現在 " + formatRate(total) + "%）。合計を100%にすると抽選できます。"};
+var anyPositive = items.some(function(it){ return sanitizeRate(it.rate) > 0;});
+if(!anyPositive)
+return { valid:false, total:total, reason:"確率が0%より大きい項目が1件以上必要です。"};
+return { valid:true, total:total, reason:""};
+}
+function formatRate(n){
+return (Math.round(n * 1000) / 1000).toString();
+}
+/* 抽選：validでなければ -1。rand は 0以上1未満（省略時 Math.random） */
+function drawIndex(items, rand){
+if(!validateItems(items).valid) return -1;
+var roll = (typeof rand === "number"? rand: Math.random()) * 100;
+var acc = 0;
+for(var i = 0; i < items.length; i++){
+acc += sanitizeRate(items[i].rate);
+if(roll < acc) return i;
+}
+/* 浮動小数点の端数で末尾を超えた場合は、確率>0の最後の項目 */
+for(var j = items.length - 1; j >= 0; j--)
+if(sanitizeRate(items[j].rate) > 0) return j;
+return -1;
+}
+/*PURE-END*/
+
+var DEFAULTS = {
+omikuji: [
+{ name:"大吉", rate:10, message:"今年は追い風の年。思い切った一歩が実を結びそうです。"},
+{ name:"中吉", rate:30, message:"着実に進めば良い流れに乗れます。焦らず丁寧に。"},
+{ name:"小吉", rate:40, message:"小さな幸せが積み重なる年。身近な人への感謝を忘れずに。"},
+{ name:"凶", rate:20, message:"無理は禁物。休息と準備の年にすれば、次に大きく跳べます。"}
+],
+lottery: [
+{ name:"1等", rate:5, message:"特賞：ここに景品名を入れてください"},
+{ name:"2等", rate:15, message:"景品：ここに景品名を入れてください"},
+{ name:"3等", rate:30, message:"景品：ここに景品名を入れてください"},
+{ name:"はずれ", rate:50, message:"残念！また挑戦してください"}
+]
+};
+var MODE_LABEL = { omikuji:"おみくじ", lottery:"抽選／ガチャ"};
+var LS_SETTINGS = "newyear-omikuji-settings-v1";
+var LS_HISTORY = "newyear-omikuji-history-v1";
+
+function deepClone(o){ return JSON.parse(JSON.stringify(o));}
+function $(id){ return document.getElementById(id);}
+
+var state = {
+mode: "omikuji",
+theme: "kohaku",
+transparent: false,
+sound: true,
+items: deepClone(DEFAULTS)
+};
+var drawHistory = [];
+var busy = false;
+
+function loadState(){
+try{
+var raw = localStorage.getItem(LS_SETTINGS);
+if(raw){
+var p = JSON.parse(raw);
+if(p && typeof p === "object"){
+if(p.mode === "omikuji" || p.mode === "lottery") state.mode = p.mode;
+if(["kohaku","yozora","simple"].indexOf(p.theme) >= 0) state.theme = p.theme;
+state.transparent =!!p.transparent;
+state.sound = p.sound!== false;
+["omikuji","lottery"].forEach(function(m){
+if(Array.isArray(p.items && p.items[m]) && p.items[m].length > 0){
+state.items[m] = p.items[m].map(function(it){
+return { name:String(it && it.name!= null? it.name: ""),
+rate:sanitizeRate(it && it.rate),
+message:String(it && it.message!= null? it.message: "")};
+});
+}
+});
+}
+}
+}catch(e){ /* 破損時は初期値で継続 */}
+try{
+var h = localStorage.getItem(LS_HISTORY);
+var arr = h? JSON.parse(h): [];
+drawHistory = Array.isArray(arr)? arr.filter(function(x){ return x && typeof x === "object";}): [];
+}catch(e){ drawHistory = [];}
+}
+function saveState(){
+try{ localStorage.setItem(LS_SETTINGS, JSON.stringify(state));}catch(e){}
+}
+function saveHistory(){
+try{ localStorage.setItem(LS_HISTORY, JSON.stringify(drawHistory.slice(0, 500)));}catch(e){}
+}
+
+/* ---- 効果音（WebAudio合成・外部ファイルなし） ---- */
+var audioCtx = null;
+function tone(freq, dur, delay){
+if(!state.sound) return;
+try{
+if(!audioCtx){
+var AC = window.AudioContext || window.webkitAudioContext;
+if(!AC) return;
+audioCtx = new AC();
+}
+if(audioCtx.state === "suspended") audioCtx.resume();
+var t0 = audioCtx.currentTime + (delay || 0);
+var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+osc.type = "triangle"; osc.frequency.setValueAtTime(freq, t0);
+g.gain.setValueAtTime(0.0001, t0);
+g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
+g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+osc.connect(g); g.connect(audioCtx.destination);
+osc.start(t0); osc.stop(t0 + dur + 0.05);
+}catch(e){}
+}
+function playRoll(){ for(var i = 0; i < 6; i++) tone(500 + i * 90, 0.09, i * 0.12);}
+function playWin(){ [523,659,784,1047].forEach(function(f,i){ tone(f, 0.35, i * 0.1);});}
+
+/* ---- 表示 ---- */
+function currentItems(){ return state.items[state.mode];}
+
+function renderMode(){
+$("tabOmikuji").setAttribute("aria-selected", state.mode === "omikuji"? "true": "false");
+$("tabLottery").setAttribute("aria-selected", state.mode === "lottery"? "true": "false");
+$("title").textContent = state.mode === "omikuji"? "🎍 年末年始おみくじ 🎍": "🎁 年末年始 抽選／ガチャ 🎁";
+$("drawBtn").textContent = state.mode === "omikuji"? "おみくじを引く": "抽選する";
+$("adminModeName").textContent = MODE_LABEL[state.mode];
+renderAdmin();
+refreshValidity();
+}
+function refreshValidity(){
+var v = validateItems(currentItems());
+$("totalRate").textContent = formatRate(v.total);
+var st = $("totalStatus");
+if(v.valid){ st.textContent = "OK（抽選できます）"; st.className = "total-ok";}
+else{ st.textContent = "NG（抽選できません）"; st.className = "total-ng";}
+var err = $("errorBox");
+if(v.valid){ err.textContent = ""; err.classList.remove("show");}
+else{ err.textContent = "⚠ " + v.reason; err.classList.add("show");}
+$("drawBtn").disabled =!v.valid || busy;
+return v;
+}
+function renderAdmin(){
+var body = $("adminBody");
+body.innerHTML = "";
+currentItems().forEach(function(it, idx){
+var tr = document.createElement("tr");
+
+var tdName = document.createElement("td"); tdName.className = "col-name";
+var inName = document.createElement("input");
+inName.type = "text"; inName.value = it.name; inName.maxLength = 40;
+inName.setAttribute("aria-label", "名前");
+inName.addEventListener("input", function(){ it.name = inName.value; saveState(); refreshValidity();});
+tdName.appendChild(inName);
+
+var tdRate = document.createElement("td"); tdRate.className = "col-rate";
+var inRate = document.createElement("input");
+inRate.type = "number"; inRate.value = it.rate; inRate.min = "0"; inRate.max = "100"; inRate.step = "0.1";
+inRate.setAttribute("aria-label", "確率パーセント");
+inRate.addEventListener("input", function(){
+it.rate = inRate.value === ""? 0: Number(inRate.value);
+saveState(); refreshValidity();
+});
+tdRate.appendChild(inRate);
+
+var tdMsg = document.createElement("td"); tdMsg.className = "col-msg";
+var inMsg = document.createElement("input");
+inMsg.type = "text"; inMsg.value = it.message; inMsg.maxLength = 120;
+inMsg.setAttribute("aria-label", "メッセージ／景品説明");
+inMsg.addEventListener("input", function(){ it.message = inMsg.value; saveState();});
+tdMsg.appendChild(inMsg);
+
+var tdDel = document.createElement("td"); tdDel.className = "col-del";
+var del = document.createElement("button");
+del.type = "button"; del.className = "del-btn"; del.textContent = "削除";
+del.addEventListener("click", function(){
+currentItems().splice(idx, 1);
+saveState(); renderAdmin(); refreshValidity();
+});
+tdDel.appendChild(del);
+
+tr.appendChild(tdName); tr.appendChild(tdRate); tr.appendChild(tdMsg); tr.appendChild(tdDel);
+body.appendChild(tr);
+});
+}
+function renderHistory(){
+var list = $("historyList");
+list.innerHTML = "";
+$("historyEmpty").style.display = drawHistory.length? "none": "";
+drawHistory.slice(0, 50).forEach(function(h){
+var li = document.createElement("li");
+var left = document.createElement("span");
+left.textContent = "" + h.name +
+(h.message? " ― " + h.message: "");
+var when = document.createElement("span");
+when.className = "when";
+when.textContent = h.at? new Date(h.at).toLocaleString("ja-JP"): "";
+li.appendChild(left); li.appendChild(when);
+list.appendChild(li);
+});
+var counts = {};
+drawHistory.forEach(function(h){
+var k = (MODE_LABEL[h.mode] || h.mode) + "：" + h.name;
+counts[k] = (counts[k] || 0) + 1;
+});
+var keys = Object.keys(counts);
+$("historyCounts").textContent = drawHistory.length
+? "通算 " + drawHistory.length + " 回（" + keys.map(function(k){ return k + " ×" + counts[k];}).join("／") + "）"
+: "";
+}
+function applyTheme(){
+document.body.setAttribute("data-theme", state.theme);
+$("themeSelect").value = state.theme;
+document.body.classList.toggle("transparent", state.transparent);
+$("transparentBtn").setAttribute("aria-pressed", state.transparent? "true": "false");
+$("soundBtn").textContent = state.sound? "効果音：ON": "効果音：OFF";
+$("soundBtn").setAttribute("aria-pressed", state.sound? "true": "false");
+}
+
+/* ---- 抽選 ---- */
+function doDraw(){
+if(busy) return;
+var items = currentItems();
+var idx = drawIndex(items);
+if(idx < 0){ refreshValidity(); return;} /* 合計≠100%等では抽選しない */
+busy = true;
+$("drawBtn").disabled = true;
+var resultEl = $("result"), msgEl = $("message");
+resultEl.classList.remove("pop"); resultEl.classList.add("rolling");
+msgEl.textContent = "抽選中…";
+playRoll();
+var names = items.filter(function(it){ return sanitizeRate(it.rate) > 0;})
+.map(function(it){ return it.name;});
+var ticks = 0;
+var timer = setInterval(function(){
+resultEl.textContent = names[Math.floor(Math.random() * names.length)] || "？";
+if(++ticks >= 12){
+clearInterval(timer);
+var hit = items[idx];
+resultEl.textContent = hit.name;
+resultEl.classList.remove("rolling");
+void resultEl.offsetWidth; /* アニメーション再実行のため */
+resultEl.classList.add("pop");
+msgEl.textContent = hit.message || "";
+playWin();
+drawHistory.unshift({ mode: state.mode, name: hit.name, message: hit.message || "",
+at: new Date().toISOString()});
+drawHistory = drawHistory.slice(0, 500);
+saveHistory(); renderHistory();
+busy = false;
+refreshValidity();
+}
+}, 80);
+}
+
+/* ---- イベント ---- */
+$("drawBtn").addEventListener("click", doDraw);
+$("tabOmikuji").addEventListener("click", function(){
+state.mode = "omikuji"; saveState(); renderMode();
+$("result").textContent = "？"; $("message").textContent = "ボタンを押して引いてみましょう。";
+});
+$("tabLottery").addEventListener("click", function(){
+state.mode = "lottery"; saveState(); renderMode();
+$("result").textContent = "？"; $("message").textContent = "ボタンを押して抽選しましょう。";
+});
+$("themeSelect").addEventListener("change", function(){
+state.theme = $("themeSelect").value; saveState(); applyTheme();
+});
+$("transparentBtn").addEventListener("click", function(){
+state.transparent =!state.transparent; saveState(); applyTheme();
+});
+$("obsBtn").addEventListener("click", function(){
+var on = document.body.classList.toggle("obs");
+$("obsBtn").setAttribute("aria-pressed", on? "true": "false");
+if(on &&!state.transparent){ state.transparent = true; saveState(); applyTheme();}
+});
+$("soundBtn").addEventListener("click", function(){
+state.sound =!state.sound; saveState(); applyTheme();
+});
+$("adminToggle").addEventListener("click", function(){
+var p = $("adminPanel");
+var open = p.classList.toggle("hidden") === false;
+$("adminToggle").setAttribute("aria-expanded", open? "true": "false");
+});
+$("historyToggle").addEventListener("click", function(){
+var p = $("historyPanel");
+var open = p.classList.toggle("hidden") === false;
+$("historyToggle").setAttribute("aria-expanded", open? "true": "false");
+});
+$("addRowBtn").addEventListener("click", function(){
+currentItems().push({ name:"新しい項目", rate:0, message:""});
+saveState(); renderAdmin(); refreshValidity();
+});
+$("equalizeBtn").addEventListener("click", function(){
+/* 現在の比率を保ったまま合計100%へ比例調整（全て0なら均等割り）。端数は最大項目で吸収 */
+var items = currentItems();
+if(items.length === 0) return;
+var total = sumRates(items);
+var scaled;
+if(total <= 0){
+scaled = items.map(function(){ return 100 / items.length;});
+}else{
+scaled = items.map(function(it){ return sanitizeRate(it.rate) / total * 100;});
+}
+scaled = scaled.map(function(v){ return Math.round(v * 10) / 10;});
+var diff = Math.round((100 - scaled.reduce(function(a,b){ return a + b;}, 0)) * 10) / 10;
+var maxIdx = scaled.indexOf(Math.max.apply(null, scaled));
+scaled[maxIdx] = Math.round((scaled[maxIdx] + diff) * 10) / 10;
+items.forEach(function(it, i){ it.rate = scaled[i];});
+saveState(); renderAdmin(); refreshValidity();
+});
+$("resetBtn").addEventListener("click", function(){
+if(!confirm(MODE_LABEL[state.mode] + "の景品・確率を初期値に戻しますか？（履歴は残ります）")) return;
+state.items[state.mode] = deepClone(DEFAULTS[state.mode]);
+saveState(); renderAdmin(); refreshValidity();
+});
+$("clearHistoryBtn").addEventListener("click", function(){
+if(drawHistory.length === 0) return;
+if(!confirm("履歴をすべて削除しますか？")) return;
+drawHistory = [];
+saveHistory(); renderHistory();
+});
+
+/* ---- 起動（URLパラメータ：?obs=1 /?theme=yozora /?mode=lottery） ---- */
+(function init(){
+loadState();
+try{
+var q = new URLSearchParams(location.search);
+if(q.get("mode") === "lottery" || q.get("mode") === "omikuji") state.mode = q.get("mode");
+if(["kohaku","yozora","simple"].indexOf(q.get("theme")) >= 0) state.theme = q.get("theme");
+if(q.get("obs") === "1"){
+document.body.classList.add("obs");
+$("obsBtn").setAttribute("aria-pressed", "true");
+state.transparent = true;
+}
+if(q.get("transparent") === "1") state.transparent = true;
+}catch(e){}
+applyTheme();
+renderMode();
+renderHistory();
+saveState();
+})();
+
+/* 検証用に純粋関数を公開 */
+window.__OMIKUJI__ = { validateItems: validateItems, drawIndex: drawIndex,
+sumRates: sumRates, sanitizeRate: sanitizeRate};
+</script>
+</body>
+</html>
